@@ -1,0 +1,115 @@
+{
+  "opening_hours": [
+    {
+      "day": "Monday–Thursday",
+      "open": "09:00",
+      "close": "17:00",
+      "closed": false
+    },
+    {
+      "day": "Friday",
+      "open": "08:30",
+      "close": "17:00",
+      "closed": false
+    },
+    {
+      "day": "Saturday–Sunday",
+      "open": "",
+      "close": "",
+      "closed": true
+    }
+  ],
+  "team_cards": [
+    {
+      "name": "M Alieva",
+      "role": "Nurse / Director / Doula",
+      "bio": "Kyrgyz nurse, clinic director and doula. Helped start MercyMed’s mobile-clinic work with Jonathan over 10 years ago.",
+      "languages": "Languages: Kyrgyz · Russian",
+      "extraLanguages": "",
+      "photo": "images/team/mahabat-alieva.jpg",
+      "bookable": false
+    },
+    {
+      "name": "Jonathan Williams",
+      "role": "Chief Doctor / Pediatrics",
+      "bio": "Chief doctor and pediatrician. Helped start MercyMed’s mobile-clinic work with Mahabat over 10 years ago.",
+      "languages": "Languages: Russian · English",
+      "extraLanguages": "",
+      "photo": "images/team/jonathan-williams.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Irina Pak",
+      "role": "Pediatrics / Family Medicine",
+      "bio": "Pediatrics and family medicine. The materials do not state her years of experience or languages.",
+      "languages": "Languages: Kyrgyz · Russian",
+      "extraLanguages": "",
+      "photo": "images/team/irina-pak.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Nasyikat Dononbaeva",
+      "role": "Internal Medicine / Pulmonology",
+      "bio": "Internal medicine and pulmonology. The materials do not state her years of experience or languages.",
+      "languages": "Languages: Kyrgyz · Russian",
+      "extraLanguages": "",
+      "photo": "images/team/nasyikat-dononbaeva.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Nabat Gasimova",
+      "role": "Pediatric / Intensivist",
+      "bio": "Pediatrics and intensive care. The materials do not state her years of experience or languages.",
+      "languages": "Languages: Kyrgyz · Russian",
+      "extraLanguages": "",
+      "photo": "images/team/nabat-gasimova.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Nancy Yau",
+      "role": "Pediatrics",
+      "bio": "Pediatrics; speaks Chinese. The materials do not state her years of experience.",
+      "languages": "Languages: English",
+      "extraLanguages": "Also speaks Chinese",
+      "photo": "images/team/nancy-yau.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Lukas Meyer-Landholt",
+      "role": "Pediatrics / Oncology",
+      "bio": "Pediatrician and pediatric oncologist. Worked at MercyMed for just over a year at the time of the interview; speaks German and French.",
+      "languages": "Languages: Russian · English",
+      "extraLanguages": "Also speaks German · French",
+      "photo": "images/team/lukas-meyer-landholt.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Madison Smith",
+      "role": "Physical Therapist",
+      "bio": "Physical therapist. The materials do not state her years of experience or languages.",
+      "languages": "Languages: English",
+      "extraLanguages": "",
+      "photo": "images/team/madison-smith.jpg",
+      "bookable": false
+    },
+    {
+      "name": "Simbat Sadyrbaeva",
+      "role": "Gynecology",
+      "bio": "Gynecologist. The materials do not state her years of experience or languages.",
+      "languages": "Languages: Kyrgyz · Russian",
+      "extraLanguages": "",
+      "photo": "images/team/simbat-sadyrbaeva.jpg",
+      "bookable": true
+    },
+    {
+      "name": "Nargiza Islamova",
+      "role": "Ultrasound",
+      "bio": "Provides ultrasound. The materials do not state her years of experience or languages.",
+      "languages": "Languages: Kyrgyz · Russian",
+      "extraLanguages": "",
+      "photo": "",
+      "bookable": false
+    }
+  ],
+  "saved_at": "2026-12-08T15:12:59.330291+00:00"
+}

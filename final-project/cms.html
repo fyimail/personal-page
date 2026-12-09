@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MercyMed Staff CMS</title>
+  <link rel="stylesheet" href="cms.css" />
+</head>
+<body>
+  <div class="cms-shell">
+    <div class="site-stage">
+      <div id="cms-collapsed-bar" class="cms-collapsed-bar is-hidden">
+        <span class="cms-collapsed-info">MercyMed Live View · Site files untouched</span>
+        <button id="cms-open-btn" class="cms-open-btn" type="button">
+          <span class="cms-dot"></span>
+          <span>Open Staff CMS</span>
+        </button>
+      </div>
+      <iframe id="site-frame" class="site-frame" src="index.html" title="MercyMed Live Site Preview"></iframe>
+    </div>
+
+    <div id="cms-panel" class="cms-panel">
+      <div class="cms-header">
+        <div class="cms-header-top">
+          <div class="cms-title-group">
+            <h1 class="cms-title">MercyMed Staff CMS</h1>
+            <p class="cms-subtitle">Click blue-bordered sections on the page to edit</p>
+          </div>
+          <button id="cms-close-btn" class="cms-close-btn" type="button">Hide Panel</button>
+        </div>
+        <ul class="cms-badges">
+          <li id="cms-token-badge" class="cms-badge cms-badge-safe">0 tokens · Direct Clicks</li>
+          <li id="cms-mode-badge" class="cms-badge">Connecting...</li>
+          <li class="cms-badge">Site files untouched</li>
+        </ul>
+      </div>
+
+      <!-- Visible Ask AI in Plain English Box at Top of Panel -->
+      <div class="cms-ai-box">
+        <div class="cms-ai-head">
+          <h2 class="cms-ai-title">Ask AI in Plain English</h2>
+        </div>
+        <p class="cms-ai-tip">Try: "Set Saturday 10:00 to 14:00" or "Add Dr. Timur as Dentist"</p>
+        <div class="cms-ai-row">
+          <input id="ai-prompt-input" class="cms-input" type="text" placeholder="Set Saturday 10:00 to 14:00" />
+          <button id="ai-apply-btn" class="cms-ai-btn" type="button">Preview AI</button>
+        </div>
+        <div id="ai-feedback" class="cms-ai-feedback is-hidden"></div>
+      </div>
+
+      <div class="cms-tabs">
+        <button id="tab-hours" class="cms-tab is-active" type="button">
+          <span>Opening Hours</span>
+          <span id="count-hours" class="cms-count">0</span>
+        </button>
+        <button id="tab-team" class="cms-tab" type="button">
+          <span>Team Cards</span>
+          <span id="count-team" class="cms-count">0</span>
+        </button>
+      </div>
+
+      <div id="cms-status" class="cms-status">
+        <span id="cms-status-text">Ready — click Opening Hours or Team Cards</span>
+        <span id="cms-preview-pill">Live Preview: ON</span>
+      </div>
+
+      <div class="cms-body">
+        <!-- Pane 1: Opening Hours -->
+        <div id="pane-hours" class="cms-pane">
+          <div class="cms-pane-head">
+            <h2 class="cms-pane-title">1. Opening Hours</h2>
+            <button id="add-hour-btn" class="cms-btn cms-btn-add cms-btn-small" type="button">+ Add Row</button>
+          </div>
+          <p class="cms-hint">
+            Use 24-hour <span class="cms-strong">HH:MM</span> format (00:00 to 23:59). Fake times like <span class="cms-strong">27:00</span> or close times before open times are automatically blocked.
+          </p>
+          <ul id="hours-list" class="cms-list"></ul>
+        </div>
+
+        <!-- Pane 2: Team Cards -->
+        <div id="pane-team" class="cms-pane is-hidden">
+          <div class="cms-pane-head">
+            <h2 class="cms-pane-title">2. Team Cards</h2>
+            <button id="add-team-btn" class="cms-btn cms-btn-add cms-btn-small" type="button">+ Add Member</button>
+          </div>
+          <p class="cms-hint">
+            Click any team card on the MercyMed page or below to edit details, add new staff, or remove a card.
+          </p>
+          <ul id="team-list" class="cms-list"></ul>
+        </div>
+      </div>
+
+      <div class="cms-footer">
+        <div class="cms-footer-note">
+          <div id="live-preview-row" class="cms-checkbox-row">
+            <input id="live-preview-toggle" type="checkbox" checked />
+            <span>Live Preview on page</span>
+          </div>
+          <button id="scroll-section-btn" class="cms-btn cms-btn-small" type="button">Jump to Preview</button>
+        </div>
+        <div class="cms-footer-actions">
+          <button id="revert-btn" class="cms-btn cms-btn-disabled" type="button" disabled>Revert</button>
+          <button id="save-btn" class="cms-btn cms-btn-primary cms-btn-disabled" type="button" disabled>Approve &amp; Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var PORTRAIT_OPTIONS = [
+        { label: 'None', value: '' },
+        { label: 'Mahabat', value: 'images/team/mahabat-alieva.jpg' },
+        { label: 'Jonathan', value: 'images/team/jonathan-williams.jpg' },
+        { label: 'Irina', value: 'images/team/irina-pak.jpg' },
+        { label: 'Nasyikat', value: 'images/team/nasyikat-dononbaeva.jpg' },
+        { label: 'Nabat', value: 'images/team/nabat-gasimova.jpg' },
+        { label: 'Nancy', value: 'images/team/nancy-yau.jpg' },
+        { label: 'Lukas', value: 'images/team/lukas-meyer-landholt.jpg' },
+        { label: 'Madison', value: 'images/team/madison-smith.jpg' },
+        { label: 'Simbat', value: 'images/team/simbat-sadyrbaeva.jpg' },
+        { label: 'Nargiza', value: 'images/team/nargiza-islamova.jpg' }
+      ];
+
+      var DEFAULT_HOURS = [
+        { day: 'Monday–Thursday', open: '09:00', close: '17:00', closed: false },
+        { day: 'Friday', open: '08:30', close: '17:00', closed: false },
+        { day: 'Saturday–Sunday', open: '', close: '', closed: true }
+      ];
+
+      var state = {
+        panelOpen: true,
+        activeTab: 'hours',
+        selectedTeamIndex: 0,
+        livePreview: true,
+        dirty: false,
+        hours: [],
+        team: [],
+        savedSnapshot: null,
+        iframeReady: false
+      };
+
+      var els = {
+        frame: document.getElementById('site-frame'),
+        panel: document.getElementById('cms-panel'),
+        collapsedBar: document.getElementById('cms-collapsed-bar'),
+        openBtn: document.getElementById('cms-open-btn'),
+        closeBtn: document.getElementById('cms-close-btn'),
+        modeBadge: document.getElementById('cms-mode-badge'),
+        tabHours: document.getElementById('tab-hours'),
+        tabTeam: document.getElementById('tab-team'),
+        countHours: document.getElementById('count-hours'),
+        countTeam: document.getElementById('count-team'),
+        paneHours: document.getElementById('pane-hours'),
+        paneTeam: document.getElementById('pane-team'),
+        hoursList: document.getElementById('hours-list'),
+        teamList: document.getElementById('team-list'),
+        addHourBtn: document.getElementById('add-hour-btn'),
+        addTeamBtn: document.getElementById('add-team-btn'),
+        statusBox: document.getElementById('cms-status'),
+        statusText: document.getElementById('cms-status-text'),
+        previewPill: document.getElementById('cms-preview-pill'),
+        livePreviewToggle: document.getElementById('live-preview-toggle'),
+        scrollSectionBtn: document.getElementById('scroll-section-btn'),
+        revertBtn: document.getElementById('revert-btn'),
+        saveBtn: document.getElementById('save-btn'),
+        aiInput: document.getElementById('ai-prompt-input'),
+        aiApplyBtn: document.getElementById('ai-apply-btn'),
+        aiFeedback: document.getElementById('ai-feedback')
+      };
+
+      function deepCopy(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      /* ---------- Strict Time & Card Validation ---------- */
+      function parseTimeToMinutes(value) {
+        if (typeof value !== 'string') return null;
+        var trimmed = value.trim();
+        var match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+        if (!match) return null;
+        var hh = Number(match[1]);
+        var mm = Number(match[2]);
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        return hh * 60 + mm;
+      }
+
+      function validateHourRow(row) {
+        var errors = [];
+        if (!row.day || !row.day.trim()) {
+          errors.push('Day label is required.');
+        }
+        if (!row.closed) {
+          var openMin = parseTimeToMinutes(row.open);
+          var closeMin = parseTimeToMinutes(row.close);
+          if (openMin === null) {
+            errors.push('Invalid open time "' + (row.open || '') + '" (use 00:00–23:59).');
+          }
+          if (closeMin === null) {
+            errors.push('Invalid close time "' + (row.close || '') + '" (use 00:00–23:59).');
+          }
+          if (openMin !== null && closeMin !== null && closeMin <= openMin) {
+            errors.push('Close time must be later than open time.');
+          }
+        }
+        return errors;
+      }
+
+      function validateTeamCard(card) {
+        var errors = [];
+        if (!card.name || !card.name.trim()) {
+          errors.push('Member name is required.');
+        }
+        if (!card.role || !card.role.trim()) {
+          errors.push('Role / specialty is required.');
+        }
+        return errors;
+      }
+
+      function collectAllErrors() {
+        var all = [];
+        state.hours.forEach(function (row, idx) {
+          validateHourRow(row).forEach(function (msg) {
+            all.push('Hours row ' + (idx + 1) + ': ' + msg);
+          });
+        });
+        state.team.forEach(function (card, idx) {
+          validateTeamCard(card).forEach(function (msg) {
+            all.push('Team card ' + (idx + 1) + ': ' + msg);
+          });
+        });
+        return all;
+      }
+
+      /* ---------- Status & Buttons ---------- */
+      function setButtonDisabled(btn, isDisabled) {
+        btn.disabled = isDisabled;
+        btn.classList.toggle('cms-btn-disabled', isDisabled);
+      }
+
+      function updateStatusUI(customSavedMsg) {
+        var errors = collectAllErrors();
+        els.countHours.textContent = String(state.hours.length);
+        els.countTeam.textContent = String(state.team.length);
+        els.previewPill.textContent = state.livePreview ? 'Live Preview: ON' : 'Live Preview: OFF';
+
+        els.statusBox.className = 'cms-status';
+        if (errors.length > 0) {
+          els.statusBox.classList.add('is-error');
+          els.statusText.textContent = errors.length + ' validation issue(s) — fix before saving';
+          setButtonDisabled(els.saveBtn, true);
+        } else if (customSavedMsg) {
+          els.statusBox.classList.add('is-saved');
+          els.statusText.textContent = customSavedMsg;
+          setButtonDisabled(els.saveBtn, true);
+        } else if (state.dirty) {
+          els.statusBox.classList.add('is-unsaved');
+          els.statusText.textContent = 'Live Preview active — click Approve & Save to keep';
+          setButtonDisabled(els.saveBtn, false);
+        } else {
+          els.statusText.textContent = 'Synced — click blue-bordered sections to edit';
+          setButtonDisabled(els.saveBtn, true);
+        }
+        setButtonDisabled(els.revertBtn, !state.dirty);
+      }
+
+      /* ---------- Panel Toggle & Tabs ---------- */
+      function setPanelOpen(open) {
+        state.panelOpen = open;
+        els.panel.classList.toggle('is-collapsed', !open);
+        els.collapsedBar.classList.toggle('is-hidden', open);
+        syncIframeEditMode();
+      }
+
+      function setActiveTab(tab, shouldScrollIframe) {
+        state.activeTab = tab;
+        var isHours = tab === 'hours';
+        els.tabHours.classList.toggle('is-active', isHours);
+        els.tabTeam.classList.toggle('is-active', !isHours);
+        els.paneHours.classList.toggle('is-hidden', !isHours);
+        els.paneTeam.classList.toggle('is-hidden', isHours);
+        updateIframeSelectionHighlights();
+        if (shouldScrollIframe) {
+          scrollIframeToActiveSection();
+        }
+      }
+
+      /* ---------- Render Opening Hours Form ---------- */
+      function renderHoursEditor() {
+        els.hoursList.innerHTML = '';
+        if (state.hours.length === 0) {
+          var empty = document.createElement('li');
+          var emptyP = document.createElement('p');
+          emptyP.className = 'cms-hint';
+          emptyP.textContent = 'No opening hours rows yet. Click "+ Add Row" above.';
+          empty.appendChild(emptyP);
+          els.hoursList.appendChild(empty);
+          return;
+        }
+
+        state.hours.forEach(function (row, idx) {
+          var errors = validateHourRow(row);
+          var card = document.createElement('li');
+          card.className = 'cms-card' + (errors.length ? ' has-error' : '');
+
+          var head = document.createElement('div');
+          head.className = 'cms-card-head';
+
+          var label = document.createElement('span');
+          label.className = 'cms-card-label';
+          label.textContent = 'Row ' + (idx + 1);
+
+          var removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'cms-btn cms-btn-danger';
+          removeBtn.textContent = 'Remove';
+          removeBtn.addEventListener('click', function () {
+            state.hours.splice(idx, 1);
+            markDirtyAndRefresh();
+            renderHoursEditor();
+          });
+
+          head.appendChild(label);
+          head.appendChild(removeBtn);
+          card.appendChild(head);
+
+          // Day label field
+          var dayField = document.createElement('div');
+          dayField.className = 'cms-field';
+          var dayLbl = document.createElement('span');
+          dayLbl.className = 'cms-label';
+          dayLbl.textContent = 'Day / Label';
+          var dayInput = document.createElement('input');
+          dayInput.type = 'text';
+          dayInput.className = 'cms-input' + (!row.day.trim() ? ' is-invalid' : '');
+          dayInput.placeholder = 'e.g. Monday–Thursday';
+          dayInput.value = row.day;
+          dayInput.addEventListener('input', function () {
+            row.day = dayInput.value;
+            updateRowValidationUI(card, row, dayInput, openInput, closeInput, errBox);
+            markDirtyAndRefresh();
+          });
+          dayField.appendChild(dayLbl);
+          dayField.appendChild(dayInput);
+          card.appendChild(dayField);
+
+          // Open / Close times row
+          var timeRow = document.createElement('div');
+          timeRow.className = 'cms-row';
+
+          var openField = document.createElement('div');
+          openField.className = 'cms-field';
+          var openLbl = document.createElement('span');
+          openLbl.className = 'cms-label';
+          openLbl.textContent = 'Open (HH:MM)';
+          var openInput = document.createElement('input');
+          openInput.type = 'text';
+          openInput.maxLength = 5;
+          openInput.placeholder = '09:00';
+          openInput.value = row.open;
+          openInput.disabled = row.closed;
+          openInput.className = 'cms-input' + (!row.closed && parseTimeToMinutes(row.open) === null ? ' is-invalid' : '');
+          openInput.addEventListener('input', function () {
+            row.open = openInput.value;
+            updateRowValidationUI(card, row, dayInput, openInput, closeInput, errBox);
+            markDirtyAndRefresh();
+          });
+          openField.appendChild(openLbl);
+          openField.appendChild(openInput);
+
+          var closeField = document.createElement('div');
+          closeField.className = 'cms-field';
+          var closeLbl = document.createElement('span');
+          closeLbl.className = 'cms-label';
+          closeLbl.textContent = 'Close (HH:MM)';
+          var closeInput = document.createElement('input');
+          closeInput.type = 'text';
+          closeInput.maxLength = 5;
+          closeInput.placeholder = '17:00';
+          closeInput.value = row.close;
+          closeInput.disabled = row.closed;
+          closeInput.className = 'cms-input' + (!row.closed && parseTimeToMinutes(row.close) === null ? ' is-invalid' : '');
+          closeInput.addEventListener('input', function () {
+            row.close = closeInput.value;
+            updateRowValidationUI(card, row, dayInput, openInput, closeInput, errBox);
+            markDirtyAndRefresh();
+          });
+          closeField.appendChild(closeLbl);
+          closeField.appendChild(closeInput);
+
+          timeRow.appendChild(openField);
+          timeRow.appendChild(closeField);
+          card.appendChild(timeRow);
+
+          // Closed toggle (div + input + span)
+          var closedRow = document.createElement('div');
+          closedRow.className = 'cms-checkbox-row';
+          var closedCheck = document.createElement('input');
+          closedCheck.type = 'checkbox';
+          closedCheck.checked = Boolean(row.closed);
+          closedCheck.addEventListener('change', function () {
+            row.closed = closedCheck.checked;
+            openInput.disabled = row.closed;
+            closeInput.disabled = row.closed;
+            if (!row.closed && !row.open) {
+              row.open = '09:00';
+              openInput.value = '09:00';
+            }
+            if (!row.closed && !row.close) {
+              row.close = '17:00';
+              closeInput.value = '17:00';
+            }
+            updateRowValidationUI(card, row, dayInput, openInput, closeInput, errBox);
+            markDirtyAndRefresh();
+          });
+          var closedText = document.createElement('span');
+          closedText.textContent = 'Marked as Closed';
+          closedRow.appendChild(closedCheck);
+          closedRow.appendChild(closedText);
+          card.appendChild(closedRow);
+
+          var errBox = document.createElement('div');
+          errBox.className = 'cms-error-msg';
+          if (errors.length) {
+            errBox.textContent = errors.join(' ');
+          } else {
+            errBox.style.display = 'none';
+          }
+          card.appendChild(errBox);
+
+          els.hoursList.appendChild(card);
+        });
+      }
+
+      function updateRowValidationUI(card, row, dayInput, openInput, closeInput, errBox) {
+        var errors = validateHourRow(row);
+        card.classList.toggle('has-error', errors.length > 0);
+        dayInput.classList.toggle('is-invalid', !row.day.trim());
+        openInput.classList.toggle('is-invalid', !row.closed && parseTimeToMinutes(row.open) === null);
+        closeInput.classList.toggle(
+          'is-invalid',
+          !row.closed &&
+            (parseTimeToMinutes(row.close) === null ||
+              (parseTimeToMinutes(row.open) !== null && parseTimeToMinutes(row.close) <= parseTimeToMinutes(row.open)))
+        );
+        if (errors.length > 0) {
+          errBox.style.display = 'block';
+          errBox.textContent = errors.join(' ');
+        } else {
+          errBox.style.display = 'none';
+          errBox.textContent = '';
+        }
+      }
+
+      /* ---------- Render Team Cards Form ---------- */
+      function renderTeamEditor() {
+        els.teamList.innerHTML = '';
+        if (state.team.length === 0) {
+          var empty = document.createElement('li');
+          var emptyP = document.createElement('p');
+          emptyP.className = 'cms-hint';
+          emptyP.textContent = 'No team cards yet. Click "+ Add Member" above.';
+          empty.appendChild(emptyP);
+          els.teamList.appendChild(empty);
+          return;
+        }
+
+        state.team.forEach(function (member, idx) {
+          var errors = validateTeamCard(member);
+          var isSelected = idx === state.selectedTeamIndex;
+          var card = document.createElement('li');
+          card.className = 'cms-card' + (isSelected ? ' is-selected' : '') + (errors.length ? ' has-error' : '');
+          card.setAttribute('data-team-editor-index', String(idx));
+
+          // Summary header (click to select/expand)
+          var summary = document.createElement('div');
+          summary.className = 'cms-card-summary';
+          summary.addEventListener('click', function () {
+            state.selectedTeamIndex = idx;
+            renderTeamEditor();
+            updateIframeSelectionHighlights();
+          });
+
+          var thumb = document.createElement('div');
+          thumb.className = 'cms-thumb';
+          if (member.photo) {
+            var img = document.createElement('img');
+            img.src = member.photo;
+            img.alt = member.name || 'Member';
+            thumb.appendChild(img);
+          } else {
+            thumb.textContent = (member.name || '?').slice(0, 2).toUpperCase();
+          }
+
+          var meta = document.createElement('div');
+          meta.className = 'cms-card-meta';
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'cms-card-name';
+          nameSpan.textContent = member.name || '(Unnamed member)';
+          var roleSpan = document.createElement('span');
+          roleSpan.className = 'cms-card-role';
+          roleSpan.textContent = member.role || '(No role)';
+          meta.appendChild(nameSpan);
+          meta.appendChild(roleSpan);
+
+          var removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'cms-btn cms-btn-danger';
+          removeBtn.textContent = 'Remove';
+          removeBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            state.team.splice(idx, 1);
+            if (state.selectedTeamIndex >= state.team.length) {
+              state.selectedTeamIndex = Math.max(0, state.team.length - 1);
+            }
+            markDirtyAndRefresh();
+            renderTeamEditor();
+          });
+
+          summary.appendChild(thumb);
+          summary.appendChild(meta);
+          summary.appendChild(removeBtn);
+          card.appendChild(summary);
+
+          // Collapsible fields body
+          var fields = document.createElement('div');
+          fields.className = 'cms-card-fields' + (isSelected ? '' : ' is-hidden');
+
+          // Name
+          var nameField = makeTextField('Full Name *', member.name, 'e.g. Dr. Amina Alieva', function (val) {
+            member.name = val;
+            nameSpan.textContent = val || '(Unnamed member)';
+            updateTeamValidationUI(card, member, errBox);
+            markDirtyAndRefresh();
+          });
+          fields.appendChild(nameField);
+
+          // Role
+          var roleField = makeTextField('Role / Specialty *', member.role, 'e.g. Pediatrics', function (val) {
+            member.role = val;
+            roleSpan.textContent = val || '(No role)';
+            updateTeamValidationUI(card, member, errBox);
+            markDirtyAndRefresh();
+          });
+          fields.appendChild(roleField);
+
+          // Bio
+          var bioField = document.createElement('div');
+          bioField.className = 'cms-field';
+          var bioLbl = document.createElement('span');
+          bioLbl.className = 'cms-label';
+          bioLbl.textContent = 'Short Bio';
+          var bioArea = document.createElement('textarea');
+          bioArea.className = 'cms-textarea';
+          bioArea.placeholder = 'Brief clinical background...';
+          bioArea.value = member.bio || '';
+          bioArea.addEventListener('input', function () {
+            member.bio = bioArea.value;
+            markDirtyAndRefresh();
+          });
+          bioField.appendChild(bioLbl);
+          bioField.appendChild(bioArea);
+          fields.appendChild(bioField);
+
+          // Languages
+          var langField = makeTextField('Languages', member.languages || '', 'e.g. Languages: Kyrgyz · Russian', function (val) {
+            member.languages = val;
+            markDirtyAndRefresh();
+          });
+          fields.appendChild(langField);
+
+          // Extra Languages
+          var extraLangField = makeTextField('Extra Languages (optional)', member.extraLanguages || '', 'e.g. Also speaks German', function (val) {
+            member.extraLanguages = val;
+            markDirtyAndRefresh();
+          });
+          fields.appendChild(extraLangField);
+
+          // Portrait Path + Quick Preset Buttons (uses input + ul/li/button only)
+          var photoField = document.createElement('div');
+          photoField.className = 'cms-field';
+          var photoLbl = document.createElement('span');
+          photoLbl.className = 'cms-label';
+          photoLbl.textContent = 'Portrait Image Path (or pick preset)';
+          var photoInput = document.createElement('input');
+          photoInput.type = 'text';
+          photoInput.className = 'cms-input';
+          photoInput.placeholder = 'images/team/jonathan-williams.jpg';
+          photoInput.value = member.photo || '';
+
+          var presetList = document.createElement('ul');
+          presetList.className = 'cms-photo-presets';
+
+          function refreshThumbAndChips() {
+            thumb.innerHTML = '';
+            if (member.photo) {
+              var newImg = document.createElement('img');
+              newImg.src = member.photo;
+              newImg.alt = member.name || 'Member';
+              thumb.appendChild(newImg);
+            } else {
+              thumb.textContent = (member.name || '?').slice(0, 2).toUpperCase();
+            }
+            var chipBtns = presetList.querySelectorAll('button');
+            chipBtns.forEach(function (b) {
+              b.classList.toggle('is-active', b.getAttribute('data-photo-val') === (member.photo || ''));
+            });
+          }
+
+          photoInput.addEventListener('input', function () {
+            member.photo = photoInput.value.trim();
+            refreshThumbAndChips();
+            markDirtyAndRefresh();
+          });
+
+          PORTRAIT_OPTIONS.forEach(function (opt) {
+            var li = document.createElement('li');
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'cms-chip' + (opt.value === (member.photo || '') ? ' is-active' : '');
+            chip.setAttribute('data-photo-val', opt.value);
+            chip.textContent = opt.label;
+            chip.addEventListener('click', function () {
+              member.photo = opt.value;
+              photoInput.value = opt.value;
+              refreshThumbAndChips();
+              markDirtyAndRefresh();
+            });
+            li.appendChild(chip);
+            presetList.appendChild(li);
+          });
+
+          photoField.appendChild(photoLbl);
+          photoField.appendChild(photoInput);
+          photoField.appendChild(presetList);
+          fields.appendChild(photoField);
+
+          // Booking link toggle
+          var bookRow = document.createElement('div');
+          bookRow.className = 'cms-checkbox-row';
+          var bookCheck = document.createElement('input');
+          bookCheck.type = 'checkbox';
+          bookCheck.checked = Boolean(member.bookable);
+          bookCheck.addEventListener('change', function () {
+            member.bookable = bookCheck.checked;
+            markDirtyAndRefresh();
+          });
+          var bookText = document.createElement('span');
+          bookText.textContent = 'Show "Request appointment" button';
+          bookRow.appendChild(bookCheck);
+          bookRow.appendChild(bookText);
+          fields.appendChild(bookRow);
+
+          var errBox = document.createElement('div');
+          errBox.className = 'cms-error-msg';
+          if (errors.length) {
+            errBox.textContent = errors.join(' ');
+          } else {
+            errBox.style.display = 'none';
+          }
+          fields.appendChild(errBox);
+
+          card.appendChild(fields);
+          els.teamList.appendChild(card);
+        });
+      }
+
+      function makeTextField(labelText, initialVal, placeholder, onInput) {
+        var wrap = document.createElement('div');
+        wrap.className = 'cms-field';
+        var lbl = document.createElement('span');
+        lbl.className = 'cms-label';
+        lbl.textContent = labelText;
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'cms-input';
+        inp.placeholder = placeholder;
+        inp.value = initialVal || '';
+        inp.addEventListener('input', function () {
+          onInput(inp.value);
+        });
+        wrap.appendChild(lbl);
+        wrap.appendChild(inp);
+        return wrap;
+      }
+
+      function updateTeamValidationUI(card, member, errBox) {
+        var errors = validateTeamCard(member);
+        card.classList.toggle('has-error', errors.length > 0);
+        if (errors.length > 0) {
+          errBox.style.display = 'block';
+          errBox.textContent = errors.join(' ');
+        } else {
+          errBox.style.display = 'none';
+          errBox.textContent = '';
+        }
+      }
+
+      /* ---------- Iframe DOM Overlay & Live Preview (Flexbox, no position/outline) ---------- */
+      function getIframeDoc() {
+        try {
+          return els.frame.contentDocument || (els.frame.contentWindow && els.frame.contentWindow.document) || null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function injectIframeOverlayStyles(doc) {
+        if (!doc || doc.getElementById('cms-overlay-style')) return;
+        var style = doc.createElement('style');
+        style.id = 'cms-overlay-style';
+        style.textContent = [
+          'body.cms-edit-mode .cms-editable-zone {',
+          '  border: 2px dashed #2563eb !important;',
+          '  border-radius: 12px;',
+          '}',
+          'body.cms-edit-mode .cms-editable-zone:hover {',
+          '  border: 2px dashed #1d4ed8 !important;',
+          '  background-color: #eff6ff;',
+          '}',
+          'body.cms-edit-mode .cms-editable-zone.cms-selected {',
+          '  border: 2px solid #2563eb !important;',
+          '  background-color: #eff6ff;',
+          '}',
+          '.cms-edit-bar {',
+          '  display: none;',
+          '  flex-direction: row;',
+          '  align-items: center;',
+          '  justify-content: space-between;',
+          '  gap: 8px;',
+          '  margin-bottom: 8px;',
+          '  padding: 4px 8px;',
+          '  border-radius: 8px;',
+          '  background-color: #eff6ff;',
+          '  border: 1px solid #bfdbfe;',
+          '  font-family: "DM Sans", sans-serif;',
+          '  font-size: 11px;',
+          '  font-weight: 700;',
+          '  color: #1e40af;',
+          '}',
+          'body.cms-edit-mode .cms-edit-bar {',
+          '  display: flex;',
+          '}',
+          '.cms-edit-pill {',
+          '  padding: 2px 8px;',
+          '  border-radius: 999px;',
+          '  background-color: #dbeafe;',
+          '  color: #1e40af;',
+          '}',
+          'body.cms-edit-mode .cms-editable-zone:hover .cms-edit-pill,',
+          'body.cms-edit-mode .cms-editable-zone.cms-selected .cms-edit-pill {',
+          '  background-color: #2563eb;',
+          '  color: #ffffff;',
+          '}',
+          '.cms-hours-table {',
+          '  display: flex;',
+          '  flex-direction: column;',
+          '  gap: 8px;',
+          '  margin-top: 14px;',
+          '}',
+          '.cms-hours-row {',
+          '  display: flex;',
+          '  flex-direction: row;',
+          '  justify-content: space-between;',
+          '  align-items: center;',
+          '  padding: 8px 12px;',
+          '  border-radius: 8px;',
+          '  background-color: #e7f0e9;',
+          '  font-size: 0.92rem;',
+          '}',
+          '.cms-hours-day {',
+          '  font-weight: 700;',
+          '  color: #17201f;',
+          '}',
+          '.cms-hours-time {',
+          '  font-weight: 600;',
+          '  color: #1d302d;',
+          '}',
+          '.cms-hours-closed {',
+          '  color: #69726f;',
+          '}'
+        ].join('\n');
+        doc.head.appendChild(style);
+      }
+
+      function ensureEditBar(doc, containerEl, titleText) {
+        if (!containerEl) return;
+        var existing = containerEl.querySelector(':scope > .cms-edit-bar');
+        if (existing) return;
+        var bar = doc.createElement('div');
+        bar.className = 'cms-edit-bar';
+        var titleSpan = doc.createElement('span');
+        titleSpan.textContent = titleText;
+        var pill = doc.createElement('span');
+        pill.className = 'cms-edit-pill';
+        pill.textContent = 'Edit';
+        bar.appendChild(titleSpan);
+        bar.appendChild(pill);
+        containerEl.insertBefore(bar, containerEl.firstChild);
+      }
+
+      function syncIframeEditMode() {
+        var doc = getIframeDoc();
+        if (!doc || !doc.body) return;
+        doc.body.classList.toggle('cms-edit-mode', state.panelOpen);
+      }
+
+      function bindIframeDirectClicks(doc) {
+        if (!doc) return;
+        var hoursCard = doc.querySelector('.opening-hours-card');
+        if (hoursCard) {
+          hoursCard.classList.add('cms-editable-zone');
+          ensureEditBar(doc, hoursCard, 'Opening Hours');
+          if (!hoursCard.dataset.cmsBound) {
+            hoursCard.dataset.cmsBound = '1';
+            hoursCard.addEventListener('click', function (ev) {
+              if (!state.panelOpen) setPanelOpen(true);
+              ev.preventDefault();
+              ev.stopPropagation();
+              setActiveTab('hours', false);
+            });
+          }
+        }
+
+        var teamCards = doc.querySelectorAll('.team-grid .team-card');
+        teamCards.forEach(function (cardEl, idx) {
+          cardEl.classList.add('cms-editable-zone');
+          ensureEditBar(doc, cardEl, 'Team Card');
+          if (!cardEl.dataset.cmsBound) {
+            cardEl.dataset.cmsBound = '1';
+            cardEl.addEventListener('click', function (ev) {
+              if (ev.target && ev.target.closest && ev.target.closest('a')) {
+                ev.preventDefault();
+              }
+              if (!state.panelOpen) setPanelOpen(true);
+              state.selectedTeamIndex = idx;
+              setActiveTab('team', false);
+              renderTeamEditor();
+              var editorCard = els.teamList.querySelector('[data-team-editor-index="' + idx + '"]');
+              if (editorCard && editorCard.scrollIntoView) {
+                editorCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            });
+          }
+        });
+      }
+
+      function updateIframeSelectionHighlights() {
+        var doc = getIframeDoc();
+        if (!doc) return;
+        var hoursCard = doc.querySelector('.opening-hours-card');
+        if (hoursCard) {
+          hoursCard.classList.toggle('cms-selected', state.activeTab === 'hours');
+        }
+        var teamCards = doc.querySelectorAll('.team-grid .team-card');
+        teamCards.forEach(function (cardEl, idx) {
+          cardEl.classList.toggle('cms-selected', state.activeTab === 'team' && idx === state.selectedTeamIndex);
+        });
+      }
+
+      function scrollIframeToActiveSection() {
+        var doc = getIframeDoc();
+        if (!doc) return;
+        if (state.activeTab === 'hours') {
+          var hoursCard = doc.querySelector('.opening-hours-card');
+          if (hoursCard && hoursCard.scrollIntoView) {
+            hoursCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } else {
+          var teamCards = doc.querySelectorAll('.team-grid .team-card');
+          var target = teamCards[state.selectedTeamIndex] || doc.querySelector('#team');
+          if (target && target.scrollIntoView) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+
+      function extractTeamFromIframe(doc) {
+        var cards = doc.querySelectorAll('.team-grid .team-card');
+        var list = [];
+        cards.forEach(function (cardEl) {
+          var img = cardEl.querySelector('.portrait-art img');
+          var h3 = cardEl.querySelector('.team-card-info h3');
+          var roleP = cardEl.querySelector('.team-card-info p');
+          var bio = cardEl.querySelector('.team-bio');
+          var langs = cardEl.querySelector('.team-languages');
+          var extraLangs = cardEl.querySelector('.team-extra-languages');
+          var bookLink = cardEl.querySelector('.doctor-booking-link');
+          list.push({
+            name: h3 ? h3.textContent.trim() : '',
+            role: roleP ? roleP.textContent.trim() : '',
+            bio: bio ? bio.textContent.trim() : '',
+            languages: langs ? langs.textContent.trim() : '',
+            extraLanguages: extraLangs ? extraLangs.textContent.trim() : '',
+            photo: img ? img.getAttribute('src') : '',
+            bookable: Boolean(bookLink)
+          });
+        });
+        return list;
+      }
+
+      function applyPreviewToIframe(dataToApply) {
+        var doc = getIframeDoc();
+        if (!doc) return;
+
+        var hoursData = dataToApply ? dataToApply.hours : state.hours;
+        var teamData = dataToApply ? dataToApply.team : state.team;
+
+        // 1. Render Opening Hours inside .opening-hours-card
+        var hoursCard = doc.querySelector('.opening-hours-card');
+        if (hoursCard) {
+          var notice = hoursCard.querySelector('.opening-hours-notice');
+          var existingTable = hoursCard.querySelector('.cms-hours-table');
+          if (existingTable) existingTable.remove();
+
+          var table = doc.createElement('div');
+          table.className = 'cms-hours-table';
+          var summaryParts = [];
+
+          hoursData.forEach(function (row) {
+            var r = doc.createElement('div');
+            r.className = 'cms-hours-row';
+
+            var d = doc.createElement('span');
+            d.className = 'cms-hours-day';
+            d.textContent = row.day || 'Day';
+
+            var t = doc.createElement('span');
+            if (row.closed) {
+              t.className = 'cms-hours-time cms-hours-closed';
+              t.textContent = 'Closed';
+              summaryParts.push((row.day || 'Day') + ': Closed');
+            } else {
+              t.className = 'cms-hours-time';
+              t.textContent = (row.open || '--:--') + ' – ' + (row.close || '--:--');
+              summaryParts.push((row.day || 'Day') + ', ' + (row.open || '--:--') + '–' + (row.close || '--:--'));
+            }
+
+            r.appendChild(d);
+            r.appendChild(t);
+            table.appendChild(r);
+          });
+
+          if (notice) {
+            notice.textContent = summaryParts.length ? summaryParts.join('. ') + '.' : 'No opening hours listed.';
+          }
+          hoursCard.appendChild(table);
+        }
+
+        // 2. Render Team Cards inside .team-grid
+        var teamGrid = doc.querySelector('.team-grid');
+        if (teamGrid) {
+          teamGrid.innerHTML = '';
+          teamData.forEach(function (member) {
+            var cardEl = doc.createElement('div');
+            cardEl.className = 'team-card';
+
+            var portrait = doc.createElement('div');
+            portrait.className = 'portrait-art';
+            if (member.photo) {
+              var img = doc.createElement('img');
+              img.src = member.photo;
+              img.alt = member.name || 'MercyMed team member';
+              portrait.appendChild(img);
+            }
+
+            var info = doc.createElement('div');
+            info.className = 'team-card-info';
+
+            var h3 = doc.createElement('h3');
+            h3.textContent = member.name || 'New Team Member';
+            info.appendChild(h3);
+
+            var roleP = doc.createElement('p');
+            roleP.textContent = member.role || 'Specialist';
+            info.appendChild(roleP);
+
+            if (member.bio) {
+              var bioDiv = doc.createElement('div');
+              bioDiv.className = 'team-bio';
+              bioDiv.textContent = member.bio;
+              info.appendChild(bioDiv);
+            }
+
+            if (member.languages) {
+              var langDiv = doc.createElement('div');
+              langDiv.className = 'team-languages';
+              langDiv.textContent = member.languages;
+              info.appendChild(langDiv);
+            }
+
+            if (member.extraLanguages) {
+              var extraDiv = doc.createElement('div');
+              extraDiv.className = 'team-extra-languages';
+              extraDiv.textContent = member.extraLanguages;
+              info.appendChild(extraDiv);
+            }
+
+            if (member.bookable) {
+              var link = doc.createElement('a');
+              link.className = 'doctor-booking-link';
+              link.href = '#appointment';
+              var plusSpan = doc.createElement('span');
+              plusSpan.className = 'doctor-booking-plus';
+              plusSpan.textContent = '+';
+              var textSpan = doc.createElement('span');
+              textSpan.textContent = 'Request appointment';
+              link.appendChild(plusSpan);
+              link.appendChild(textSpan);
+              info.appendChild(link);
+            }
+
+            cardEl.appendChild(portrait);
+            cardEl.appendChild(info);
+            teamGrid.appendChild(cardEl);
+          });
+        }
+
+        bindIframeDirectClicks(doc);
+        updateIframeSelectionHighlights();
+      }
+
+      function markDirtyAndRefresh() {
+        state.dirty = true;
+        updateStatusUI();
+        if (state.livePreview && collectAllErrors().length === 0) {
+          applyPreviewToIframe();
+        }
+      }
+
+      /* ---------- Server API Sync ---------- */
+      function loadStatusAndData() {
+        fetch('/api/status')
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (data.offline) {
+              els.modeBadge.textContent = 'Offline Mode (0 tokens)';
+            } else if (data.sdk_available) {
+              els.modeBadge.textContent = 'Antigravity SDK Ready';
+            } else {
+              els.modeBadge.textContent = 'Local Mode (0 tokens)';
+            }
+          })
+          .catch(function () {
+            els.modeBadge.textContent = 'Static Preview';
+          });
+
+        return fetch('/api/cms-data')
+          .then(function (res) { return res.json(); })
+          .catch(function () { return { opening_hours: null, team_cards: null }; });
+      }
+
+      function saveApprovedChanges() {
+        var errors = collectAllErrors();
+        if (errors.length > 0) {
+          updateStatusUI();
+          return;
+        }
+        setButtonDisabled(els.saveBtn, true);
+        els.statusText.textContent = 'Saving approved changes...';
+
+        fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            opening_hours: state.hours,
+            team_cards: state.team
+          })
+        })
+          .then(function (res) {
+            return res.json().then(function (body) {
+              return { ok: res.ok, body: body };
+            });
+          })
+          .then(function (result) {
+            if (!result.ok) {
+              els.statusBox.className = 'cms-status is-error';
+              els.statusText.textContent = (result.body && result.body.errors && result.body.errors[0]) || 'Save blocked by server validation.';
+              setButtonDisabled(els.saveBtn, false);
+              return;
+            }
+            state.dirty = false;
+            state.savedSnapshot = {
+              hours: deepCopy(state.hours),
+              team: deepCopy(state.team)
+            };
+            applyPreviewToIframe();
+            updateStatusUI('Approved & Saved (0 tokens · site files untouched)');
+          })
+          .catch(function () {
+            els.statusBox.className = 'cms-status is-error';
+            els.statusText.textContent = 'Could not reach app.py server. Start python3 app.py --offline';
+            setButtonDisabled(els.saveBtn, false);
+          });
+      }
+
+      function showAiFeedback(message, isError) {
+        els.aiFeedback.textContent = message;
+        els.aiFeedback.classList.remove('is-hidden');
+        els.aiFeedback.classList.toggle('is-error', Boolean(isError));
+      }
+
+      function runAiPlainEnglish() {
+        var promptText = els.aiInput.value.trim();
+        if (!promptText) {
+          showAiFeedback('Type an edit first, e.g. "Set Saturday 10:00 to 14:00" or "Add Dr. Timur as Dentist".', true);
+          return;
+        }
+        els.aiApplyBtn.disabled = true;
+        showAiFeedback('Preparing live preview...', false);
+
+        fetch('/api/ai-assist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: promptText,
+            opening_hours: state.hours,
+            team_cards: state.team
+          })
+        })
+          .then(function (res) {
+            return res.json().then(function (body) {
+              return { ok: res.ok, body: body };
+            });
+          })
+          .then(function (result) {
+            els.aiApplyBtn.disabled = false;
+            if (!result.ok || !result.body || !result.body.ok) {
+              var errMsg = (result.body && (result.body.error || result.body.message)) || 'Request blocked or not understood.';
+              showAiFeedback(errMsg, true);
+              return;
+            }
+
+            if (Array.isArray(result.body.opening_hours)) {
+              state.hours = result.body.opening_hours;
+            }
+            if (Array.isArray(result.body.team_cards)) {
+              state.team = result.body.team_cards;
+            }
+            if (typeof result.body.selected_team_index === 'number') {
+              state.selectedTeamIndex = result.body.selected_team_index;
+            } else if (state.selectedTeamIndex >= state.team.length) {
+              state.selectedTeamIndex = Math.max(0, state.team.length - 1);
+            }
+
+            state.dirty = true;
+            state.livePreview = true;
+            els.livePreviewToggle.checked = true;
+
+            renderHoursEditor();
+            renderTeamEditor();
+            applyPreviewToIframe();
+            if (result.body.section === 'team') {
+              setActiveTab('team', true);
+            } else {
+              setActiveTab('hours', true);
+            }
+            updateStatusUI();
+            showAiFeedback(result.body.summary || 'Live preview updated. Click Approve & Save to keep.', false);
+          })
+          .catch(function () {
+            els.aiApplyBtn.disabled = false;
+            showAiFeedback('Could not reach /api/ai-assist. Start python3 app.py --offline', true);
+          });
+      }
+
+      /* ---------- Event Listeners ---------- */
+      els.aiApplyBtn.addEventListener('click', runAiPlainEnglish);
+      els.aiInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          runAiPlainEnglish();
+        }
+      });
+
+      els.openBtn.addEventListener('click', function () {
+        setPanelOpen(true);
+      });
+
+      els.closeBtn.addEventListener('click', function () {
+        setPanelOpen(false);
+      });
+
+      els.tabHours.addEventListener('click', function () {
+        setActiveTab('hours', true);
+      });
+
+      els.tabTeam.addEventListener('click', function () {
+        setActiveTab('team', true);
+      });
+
+      els.addHourBtn.addEventListener('click', function () {
+        state.hours.push({ day: 'Saturday', open: '09:00', close: '14:00', closed: false });
+        renderHoursEditor();
+        markDirtyAndRefresh();
+      });
+
+      els.addTeamBtn.addEventListener('click', function () {
+        state.team.push({
+          name: 'New Specialist',
+          role: 'Pediatrics',
+          bio: 'Evidence-based care for families in Bishkek.',
+          languages: 'Languages: Kyrgyz · Russian · English',
+          extraLanguages: '',
+          photo: '',
+          bookable: true
+        });
+        state.selectedTeamIndex = state.team.length - 1;
+        renderTeamEditor();
+        markDirtyAndRefresh();
+        scrollIframeToActiveSection();
+      });
+
+      els.livePreviewToggle.addEventListener('change', function () {
+        state.livePreview = els.livePreviewToggle.checked;
+        if (state.livePreview) {
+          if (collectAllErrors().length === 0) applyPreviewToIframe();
+        } else if (state.savedSnapshot) {
+          applyPreviewToIframe(state.savedSnapshot);
+        }
+        updateStatusUI();
+      });
+
+      els.scrollSectionBtn.addEventListener('click', function () {
+        scrollIframeToActiveSection();
+      });
+
+      els.revertBtn.addEventListener('click', function () {
+        if (!state.savedSnapshot) return;
+        state.hours = deepCopy(state.savedSnapshot.hours);
+        state.team = deepCopy(state.savedSnapshot.team);
+        state.dirty = false;
+        renderHoursEditor();
+        renderTeamEditor();
+        applyPreviewToIframe();
+        updateStatusUI('Reverted to last saved version');
+      });
+
+      els.saveBtn.addEventListener('click', saveApprovedChanges);
+
+      /* ---------- Bootstrap on Iframe Load ---------- */
+      els.frame.addEventListener('load', function () {
+        var doc = getIframeDoc();
+        if (!doc) return;
+        state.iframeReady = true;
+        injectIframeOverlayStyles(doc);
+        syncIframeEditMode();
+
+        var domTeam = extractTeamFromIframe(doc);
+        loadStatusAndData().then(function (saved) {
+          state.hours = Array.isArray(saved.opening_hours) && saved.opening_hours.length
+            ? saved.opening_hours
+            : deepCopy(DEFAULT_HOURS);
+          state.team = Array.isArray(saved.team_cards) && saved.team_cards.length
+            ? saved.team_cards
+            : domTeam;
+
+          state.savedSnapshot = {
+            hours: deepCopy(state.hours),
+            team: deepCopy(state.team)
+          };
+          state.dirty = false;
+
+          renderHoursEditor();
+          renderTeamEditor();
+          applyPreviewToIframe();
+          updateStatusUI();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

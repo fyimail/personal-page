@@ -1,0 +1,3 @@
+# Optional: Antigravity Python SDK for online AI-assisted copy suggestions.
+# Note: `python3 app.py --offline` runs with Python 3 standard library only (0 tokens).
+google-antigravity>=0.1.0
